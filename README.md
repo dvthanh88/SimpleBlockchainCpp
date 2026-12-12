@@ -9,7 +9,7 @@
 
 - **Giảng viên hướng dẫn:** ThS. Đào Việt Anh
 - **Lớp:** CNTT5.K25
-- **Nhóm thực hiện:** Nhóm 7
+- **Nhóm thực hiện:** Nhóm 13
   1. **Dương Văn Thành** (Nhóm trưởng) — MSSV: `243148201211`
   2. **Vũ Thị Thu Hiền** — MSSV: `243148201325`
   3. **Nguyễn Thị Bích Toàn** — MSSV: `243148201237`
