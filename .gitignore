@@ -1,0 +1,23 @@
+# Compiled binaries & object files
+*.exe
+*.out
+*.o
+*.obj
+*.pdb
+*.ilk
+blockchain
+test_blockchain
+
+# Build directories
+build/
+bin/
+obj/
+
+# IDE & Editor files
+.vscode/
+.vs/
+*.user
+*.suo
+*.swp
+.DS_Store
+Thumbs.db
