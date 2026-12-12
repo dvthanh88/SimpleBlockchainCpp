@@ -1,0 +1,1034 @@
+﻿<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Blockchain Visualizer & Auditor</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            bg: '#070a12',
+                            panel: 'rgba(15, 23, 42, 0.75)',
+                            border: 'rgba(255, 255, 255, 0.08)',
+                            emerald: '#10b981',
+                            rose: '#ef4444',
+                            amber: '#f59e0b',
+                            cyan: '#06b6d4',
+                            purple: '#8b5cf6'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Courier New', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            background-color: #070a12;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.06) 0%, transparent 45%),
+                radial-gradient(circle at 90% 85%, rgba(6, 182, 212, 0.06) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.03) 0%, transparent 60%);
+            background-attachment: fixed;
+        }
+
+        /* Glassmorphism Styling */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card-valid {
+            background: rgba(16, 185, 129, 0.03);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.08);
+        }
+
+        .glass-card-invalid {
+            background: rgba(239, 68, 68, 0.05);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.2);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            height: 7px;
+            width: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        .hash-code {
+            word-break: break-all;
+            user-select: all;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-cyan-500 selection:text-white">
+
+    <!-- Notification Toast Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- Header Navigation Bar -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-gray-800/80 px-4 lg:px-8 py-3.5">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 via-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+                    <i class="fa-solid fa-cubes-stacked text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-lg text-white tracking-wide">BLOCKCHAIN VISUALIZER & AUDITOR</h1>
+                        <span class="px-2.5 py-0.5 text-[11px] font-semibold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-full">SHA-256 Engine</span>
+                    </div>
+                    <p class="text-xs text-gray-400">Mô phỏng trực quan cơ chế Khối, Mã Băm, PoW, Liên kết PreviousHash & Kiểm soát Tính toàn vẹn</p>
+                </div>
+            </div>
+
+            <!-- Quick Action Control Header Buttons -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="blockchainApp.validateAndShowModal()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-2 shadow-lg shadow-emerald-600/10 active:scale-95">
+                    <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                    <span>Kiểm Tra Toàn Vẹn</span>
+                </button>
+                <button onclick="blockchainApp.addSampleTransactions()" class="px-3.5 py-2 text-xs font-medium rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 transition flex items-center gap-2 active:scale-95">
+                    <i class="fa-solid fa-wand-magic-sparkles text-blue-400"></i>
+                    <span>Nạp Giao Dịch Mẫu</span>
+                </button>
+                <button onclick="blockchainApp.resetChain()" class="px-3.5 py-2 text-xs font-medium rounded-xl bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 border border-rose-800/40 transition flex items-center gap-2 active:scale-95">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Reset Chuỗi</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 space-y-6">
+
+        <!-- Metrics & Live Analytics Banner -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Status Card -->
+            <div id="status-card" class="glass-panel rounded-2xl p-4 transition-all duration-300 flex items-center justify-between border-emerald-500/30">
+                <div class="space-y-1">
+                    <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Trạng Thái Chuỗi</span>
+                    <div id="chain-status-badge" class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span class="font-bold text-base text-emerald-400">HỢP LỆ (VALID)</span>
+                    </div>
+                </div>
+                <div id="status-icon-box" class="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+
+            <!-- Total Blocks Metric -->
+            <div class="glass-panel rounded-2xl p-4 flex items-center justify-between">
+                <div class="space-y-1">
+                    <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Tổng Số Khối (Blocks)</span>
+                    <p id="stat-total-blocks" class="font-bold text-2xl text-white font-mono">1</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 text-lg">
+                    <i class="fa-solid fa-cube"></i>
+                </div>
+            </div>
+
+            <!-- Total Transactions Metric -->
+            <div class="glass-panel rounded-2xl p-4 flex items-center justify-between">
+                <div class="space-y-1">
+                    <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Tổng Số Giao Dịch</span>
+                    <p id="stat-total-tx" class="font-bold text-2xl text-white font-mono">1</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 text-lg">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+            </div>
+
+            <!-- Difficulty Proof-of-Work Settings -->
+            <div class="glass-panel rounded-2xl p-4 flex items-center justify-between">
+                <div class="space-y-1 w-full pr-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Độ Khó Đào (PoW)</span>
+                        <span id="difficulty-label" class="text-xs font-mono font-bold text-amber-400">3 Số 0 đầu</span>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1.5">
+                        <input type="range" id="difficulty-slider" min="1" max="4" value="3" class="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-amber-500" onchange="blockchainApp.setDifficulty(this.value)">
+                    </div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg shrink-0">
+                    <i class="fa-solid fa-hammer"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Operation Control Panels (Transactions, Mempool, Tamper Console) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Form 1: Add New Transaction -->
+            <div class="lg:col-span-4 glass-panel rounded-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-paper-plane text-emerald-400"></i>
+                        <h2 class="font-semibold text-white text-sm">Thêm Giao Dịch Mới (Transaction)</h2>
+                    </div>
+                    <span class="text-[11px] text-gray-500">Mempool</span>
+                </div>
+
+                <form id="tx-form" onsubmit="blockchainApp.handleCreateTx(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Người Gửi (Sender / From)</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-500 text-xs"><i class="fa-solid fa-user"></i></span>
+                            <input type="text" id="tx-sender" required placeholder="Ví dụ: An (Địa chỉ ví A)" class="w-full bg-gray-950/90 border border-gray-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-gray-600 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Người Nhận (Recipient / To)</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-500 text-xs"><i class="fa-solid fa-user-check"></i></span>
+                            <input type="text" id="tx-recipient" required placeholder="Ví dụ: Bình (Địa chỉ ví B)" class="w-full bg-gray-950/90 border border-gray-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-gray-600 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Số Lượng / Nội Dung</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-500 text-xs"><i class="fa-solid fa-coins"></i></span>
+                            <input type="text" id="tx-amount" required placeholder="Ví dụ: 25 Coin hoặc 'Chuyển nhượng'" class="w-full bg-gray-950/90 border border-gray-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-gray-600 transition">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl font-medium text-xs text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] transition shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Thêm Vào Hàng Chờ (Mempool)</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Panel 2: Mempool & Mining Execution -->
+            <div class="lg:col-span-4 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-hourglass-half text-amber-400"></i>
+                            <h2 class="font-semibold text-white text-sm">Hàng Chờ Giao Dịch (Mempool)</h2>
+                        </div>
+                        <span id="mempool-count-badge" class="px-2.5 py-0.5 text-xs font-mono font-bold rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">0 Giao dịch</span>
+                    </div>
+
+                    <div id="mempool-list" class="mt-3 space-y-2 max-h-40 overflow-y-auto pr-1">
+                        <!-- Mempool items injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Mining Action Button -->
+                <div class="pt-2 border-t border-gray-800/80">
+                    <button id="btn-mine-pending" onclick="blockchainApp.minePendingTransactions()" disabled class="w-full py-3 px-4 rounded-xl font-semibold text-xs text-gray-500 bg-gray-800/40 border border-gray-800 cursor-not-allowed transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-pickaxe text-amber-400"></i>
+                        <span id="mine-btn-text">Hàng Chờ Trống (Chưa Thể Đào)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel 3: Tamper Simulator Console (Giả lập can thiệp trái phép) -->
+            <div class="lg:col-span-4 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-user-ninja text-rose-400"></i>
+                            <h2 class="font-semibold text-white text-sm">Công Cụ Giả Lập Can Thiệp (Tamper)</h2>
+                        </div>
+                        <span class="text-[10px] text-rose-400/80 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20 font-mono">Chế độ Thử Nghiệm</span>
+                    </div>
+
+                    <p class="text-xs text-gray-400 leading-relaxed">
+                        Cố tình sửa thông tin giao dịch của một khối trong quá khứ mà <strong>không đào lại khối</strong> để quan sát phản ứng phát hiện đứt gãy liên kết băm của hệ thống.
+                    </p>
+
+                    <div class="space-y-2.5">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Chọn Khối Muốn Sửa:</label>
+                            <select id="tamper-block-select" class="w-full bg-gray-950 border border-gray-800 focus:border-rose-500 rounded-xl px-3 py-2 text-xs text-white font-mono transition">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Nội dung Giao dịch mới (Cố tình thay đổi):</label>
+                            <input type="text" id="tamper-input-text" placeholder="Ví dụ: An chuyển 9999 Coin cho Kẻ Gian" class="w-full bg-gray-950 border border-gray-800 focus:border-rose-500 rounded-xl px-3 py-2 text-xs text-rose-200 font-mono transition">
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="blockchainApp.executeTamperFromConsole()" class="w-full py-2.5 px-4 rounded-xl font-semibold text-xs text-white bg-gradient-to-r from-rose-700 to-red-600 hover:from-rose-600 hover:to-red-500 transition shadow-lg shadow-rose-600/20 active:scale-[0.99] flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-bug"></i>
+                    <span>Lưu Can Thiệp Trái Phép</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Dynamic Blockchain Visualizer Cards Flow -->
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-gray-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-link text-cyan-400 text-lg"></i>
+                    <h2 class="font-bold text-white text-base tracking-wide">TRỰC QUAN HÓA CHUỖI KHỐI (VISUAL BLOCKCHAIN TIMELINE)</h2>
+                </div>
+                <div class="text-xs text-gray-400 flex items-center gap-4 font-mono">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Khối Hợp Lệ</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Khối Bị Can Thiệp / Phá Hỏng</span>
+                </div>
+            </div>
+
+            <!-- Dynamic Block List Render Container -->
+            <div id="blockchain-container" class="space-y-6 pb-6">
+                <!-- Cards dynamically populated by JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer Information -->
+    <footer class="border-t border-gray-800/80 glass-panel mt-10 py-5 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-gray-400">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-graduation-cap text-cyan-400 text-sm"></i>
+                <span>Báo cáo Bài Tập Lớn Môn: <strong>Công Nghệ Blockchain</strong> — Nhóm 7 - Lớp CNTT5.K25 (Trường Đại học Hải Phòng)</span>
+            </div>
+            <p class="font-mono text-[11px]">Mô phỏng thuật toán C++ SHA-256 & Proof-of-Work (PoW)</p>
+        </div>
+    </footer>
+
+    <!-- SHA-256 Inspector Modal & Avalanche Effect Demonstrator -->
+    <div id="inspect-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-3xl rounded-2xl border border-gray-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/80">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-microchip text-cyan-400 text-lg"></i>
+                    <h3 id="modal-title" class="font-bold text-white text-base">Chi Tiết Cấu Trúc Khối JSON & Mã Băm SHA-256</h3>
+                </div>
+                <button onclick="blockchainApp.closeInspectModal()" class="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5 text-xs">
+                <!-- Formula Card -->
+                <div class="bg-cyan-950/30 border border-cyan-800/40 rounded-xl p-4 space-y-2 text-cyan-200">
+                    <div class="font-semibold text-cyan-400 flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>Công Thức Ghép Đầu Vào Thuật Toán Băm SHA-256:</span>
+                    </div>
+                    <p class="font-mono bg-gray-950/80 p-2.5 rounded-lg text-[11px] text-cyan-300 break-all border border-gray-800 select-all">
+                        SHA256( Index + "|" + Timestamp + "|" + TransactionsText + "|" + PreviousHash + "|" + Nonce )
+                    </p>
+                </div>
+
+                <!-- Raw Input Data String -->
+                <div class="space-y-1">
+                    <span class="font-semibold text-gray-300">1. Chuỗi ký tự đầu vào thực tế (Raw String Input):</span>
+                    <pre id="modal-raw-string" class="bg-gray-950 p-3 rounded-xl border border-gray-800 text-emerald-400 font-mono text-[11px] whitespace-pre-wrap break-all select-all"></pre>
+                </div>
+
+                <!-- Calculated Hash Output -->
+                <div class="space-y-1">
+                    <span class="font-semibold text-gray-300">2. Kết quả băm 64 ký tự Thập Lục Phân (SHA-256 Hash 256-bit Output):</span>
+                    <div id="modal-hash-output" class="bg-gray-950 p-3 rounded-xl border border-gray-800 text-amber-400 font-mono text-[11px] font-bold break-all select-all"></div>
+                </div>
+
+                <!-- Avalanche Effect Interactive Lab -->
+                <div class="space-y-2 bg-purple-950/20 border border-purple-800/30 p-4 rounded-xl">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-purple-300 flex items-center gap-2">
+                            <i class="fa-solid fa-[#fa-snowflake] fa-bolt text-purple-400"></i>
+                            <span>Thử Nghiệm Hiệu Ứng Tuyết Rơi (Avalanche Effect):</span>
+                        </span>
+                        <span class="text-[10px] text-purple-400 italic">Đổi 1 ký tự -> Mã băm đổi hoàn toàn</span>
+                    </div>
+                    <input type="text" id="avalanche-input" oninput="blockchainApp.testAvalanche(this.value)" placeholder="Gõ thử vào đây để xem mã băm biến đổi tự do..." class="w-full bg-gray-950 border border-purple-800/50 rounded-lg px-3 py-2 text-xs font-mono text-purple-200">
+                    <div id="avalanche-hash-result" class="bg-gray-950 p-2.5 rounded-lg border border-gray-800 font-mono text-[11px] text-purple-300 break-all font-bold"></div>
+                </div>
+
+                <!-- Raw JSON Structure -->
+                <div class="space-y-1">
+                    <span class="font-semibold text-gray-300">3. Đối Tượng Khối Dạng JSON (Full Object Structure):</span>
+                    <pre id="modal-json-dump" class="bg-gray-950 p-3 rounded-xl border border-gray-800 text-gray-300 font-mono text-[11px] overflow-x-auto max-h-40"></pre>
+                </div>
+            </div>
+
+            <div class="px-6 py-3 border-t border-gray-800 bg-gray-900/60 flex justify-end">
+                <button onclick="blockchainApp.closeInspectModal()" class="px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium transition">
+                    Đóng Màn Hình
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Validation Chain Audit Report Modal -->
+    <div id="validation-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-2xl border border-gray-700 shadow-2xl overflow-hidden">
+            <div class="p-6 text-center space-y-4">
+                <div id="validation-icon-container" class="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl">
+                    <!-- Icon injected by JS -->
+                </div>
+                <div>
+                    <h3 id="validation-modal-title" class="text-lg font-bold text-white"></h3>
+                    <p id="validation-modal-desc" class="text-xs text-gray-300 mt-2 leading-relaxed"></p>
+                </div>
+
+                <div id="validation-details-box" class="text-left bg-gray-950 p-3.5 rounded-xl border border-gray-800 text-xs space-y-1.5 font-mono max-h-44 overflow-y-auto">
+                    <!-- Details injected by JS -->
+                </div>
+
+                <button onclick="blockchainApp.closeValidationModal()" class="w-full py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-white text-xs font-semibold transition">
+                    Xác Nhận & Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pure JavaScript Blockchain System Core Logic -->
+    <script>
+        /**
+         * Pure JavaScript SHA-256 Cryptographic Algorithm Implementation
+         */
+        const SHA256 = function() {
+            function ch(x, y, z) { return (x & y) ^ (~x & z); }
+            function maj(x, y, z) { return (x & y) ^ (x & z) ^ (y & z); }
+            function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+            function S0(x) { return rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22); }
+            function S1(x) { return rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25); }
+            function s0(x) { return rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3); }
+            function s1(x) { return rotr(x, 17) ^ rotr(x, 19) ^ (x >>> 10); }
+
+            const K = [
+                0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+                0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+                0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+                0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+                0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+                0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+                0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+                0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+            ];
+
+            return function(ascii) {
+                let mathPow = Math.pow;
+                let maxWord = mathPow(2, 32);
+                let lengthProperty = 'length';
+                let i, j;
+                let result = '';
+
+                let words = [];
+                let asciiBitLength = ascii[lengthProperty] * 8;
+                
+                let hash = [
+                    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+                ];
+
+                let k = K;
+
+                ascii += '\x80';
+                while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
+                for (i = 0; i < ascii[lengthProperty]; i++) {
+                    j = ascii.charCodeAt(i);
+                    if (j >> 8) return ''; // UTF8 safety fallback
+                    words[i >> 2] |= j << ((3 - i % 4) * 8);
+                }
+                words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+                words[words[lengthProperty]] = (asciiBitLength | 0);
+
+                for (j = 0; j < words[lengthProperty];) {
+                    let w = words.slice(j, j += 16);
+                    let oldHash = hash;
+                    hash = hash.slice(0, 8);
+                    
+                    for (i = 0; i < 64; i++) {
+                        let w15 = w[i - 15], w2 = w[i - 2];
+                        let a = hash[0], e = hash[4];
+                        let temp1 = hash[7]
+                            + S1(e)
+                            + ch(e, hash[5], hash[6])
+                            + k[i]
+                            + (w[i] = (i < 16) ? w[i] : (
+                                w[i - 16]
+                                + s0(w15)
+                                + w[i - 7]
+                                + s1(w2)
+                            ) | 0);
+
+                        let temp2 = S0(a) + maj(a, hash[1], hash[2]);
+
+                        hash = [(temp1 + temp2) | 0].concat(hash);
+                        hash[4] = (hash[4] + temp1) | 0;
+                    }
+
+                    for (i = 0; i < 8; i++) {
+                        hash[i] = (hash[i] + oldHash[i]) | 0;
+                    }
+                }
+
+                for (i = 0; i < 8; i++) {
+                    for (j = 3; j >= 0; j--) {
+                        let b = (hash[i] >> (j * 8)) & 255;
+                        result += (b < 16 ? 0 : '') + b.toString(16);
+                    }
+                }
+                return result;
+            };
+        }();
+
+        // Safe UTF-8 encoder helper for Vietnamese text inputs
+        function encodeUtf8(str) {
+            return unescape(encodeURIComponent(str));
+        }
+
+        function calculateSHA256(text) {
+            return SHA256(encodeUtf8(text));
+        }
+
+        /**
+         * Block Data Structure
+         */
+        class Block {
+            constructor(index, timestamp, transactions, previousHash = '') {
+                this.index = index;
+                this.timestamp = timestamp || new Date().toISOString().replace('T', ' ').substring(0, 19);
+                this.transactions = Array.isArray(transactions) ? transactions : [transactions];
+                this.previousHash = previousHash;
+                this.nonce = 0;
+                this.hash = this.calculateHash();
+            }
+
+            getTransactionsText() {
+                return this.transactions.join(' | ');
+            }
+
+            getRawInputString() {
+                return `${this.index}|${this.timestamp}|${this.getTransactionsText()}|${this.previousHash}|${this.nonce}`;
+            }
+
+            calculateHash() {
+                return calculateSHA256(this.getRawInputString());
+            }
+
+            mineBlock(difficulty) {
+                const target = Array(difficulty + 1).join("0");
+                this.nonce = 0;
+                this.hash = this.calculateHash();
+                
+                while (this.hash.substring(0, difficulty) !== target) {
+                    this.nonce++;
+                    this.hash = this.calculateHash();
+                    if (this.nonce > 5000000) break; // Emergency exit guard
+                }
+            }
+        }
+
+        /**
+         * Blockchain Management Application System
+         */
+        class BlockchainSystem {
+            constructor() {
+                this.chain = [];
+                this.pendingTransactions = [];
+                this.difficulty = 3; // Default 3 leading zeroes PoW
+                this.initGenesisBlock();
+            }
+
+            initGenesisBlock() {
+                this.chain = [];
+                const genesisBlock = new Block(
+                    0, 
+                    "2026-10-10 00:00:00", 
+                    ["Khởi tạo chuỗi khối - Genesis Block (Nhóm 7 - CNTT5.K25)"], 
+                    "0000000000000000000000000000000000000000000000000000000000000000"
+                );
+                genesisBlock.mineBlock(this.difficulty);
+                this.chain.push(genesisBlock);
+            }
+
+            setDifficulty(diff) {
+                this.difficulty = parseInt(diff);
+                document.getElementById('difficulty-label').innerText = `${this.difficulty} Số 0 đầu`;
+                this.showToast(`Đã đổi độ khó PoW thành ${this.difficulty} chữ số 0`, 'info');
+            }
+
+            getLatestBlock() {
+                return this.chain[this.chain.length - 1];
+            }
+
+            addTransaction(sender, recipient, amount) {
+                const txStr = `${sender.trim()} chuyển ${amount.trim()} cho ${recipient.trim()}`;
+                this.pendingTransactions.push(txStr);
+                this.renderMempool();
+                this.showToast("Đã thêm giao dịch vào Mempool chờ đóng gói!", "success");
+            }
+
+            minePendingTransactions() {
+                if (this.pendingTransactions.length === 0) {
+                    this.showToast("Không có giao dịch nào trong Mempool!", "warning");
+                    return;
+                }
+
+                const newBlock = new Block(
+                    this.chain.length,
+                    undefined,
+                    [...this.pendingTransactions],
+                    this.getLatestBlock().hash
+                );
+
+                // Run Mining
+                newBlock.mineBlock(this.difficulty);
+                this.chain.push(newBlock);
+                this.pendingTransactions = [];
+
+                this.renderMempool();
+                this.renderChain();
+                this.updateStats();
+                this.updateTamperSelectOptions();
+                this.showToast(`Đào khối #${newBlock.index} thành công! Nonce = ${newBlock.nonce}`, "success");
+            }
+
+            isChainValid() {
+                const target = Array(this.difficulty + 1).join("0");
+                
+                for (let i = 0; i < this.chain.length; i++) {
+                    const currentBlock = this.chain[i];
+                    
+                    // Condition 1: Internal Hash integrity
+                    if (currentBlock.hash !== currentBlock.calculateHash()) {
+                        return { valid: false, brokenIndex: i, reason: `Mã băm Khối #${i} không trùng khớp với dữ liệu nội tại!` };
+                    }
+                    
+                    // Condition 2: Pointer link with previous block
+                    if (i > 0) {
+                        const previousBlock = this.chain[i - 1];
+                        if (currentBlock.previousHash !== previousBlock.hash) {
+                            return { valid: false, brokenIndex: i, reason: `Đứt gãy liên kết! PreviousHash của Khối #${i} không khớp với Hash thực tế của Khối #${i-1}.` };
+                        }
+                    }
+
+                    // Condition 3: Difficulty PoW standard
+                    if (currentBlock.hash.substring(0, this.difficulty) !== target) {
+                        return { valid: false, brokenIndex: i, reason: `Mã băm Khối #${i} không đạt tiêu chuẩn độ khó PoW (${this.difficulty} số 0)!` };
+                    }
+                }
+                
+                return { valid: true };
+            }
+
+            tamperBlockTransaction(blockIndex, txIndex, newValue) {
+                if (blockIndex >= 0 && blockIndex < this.chain.length) {
+                    this.chain[blockIndex].transactions[txIndex] = newValue;
+                    // Intentionally NOT re-mining to simulate fraud!
+                    this.renderChain();
+                    this.updateStats();
+                    this.showToast(`CẢNH BÁO: Đã sửa dữ liệu tại Khối #${blockIndex}!`, "danger");
+                }
+            }
+
+            executeTamperFromConsole() {
+                const selectEl = document.getElementById('tamper-block-select');
+                const textEl = document.getElementById('tamper-input-text');
+                
+                const blockIndex = parseInt(selectEl.value);
+                const newValue = textEl.value.trim();
+
+                if (isNaN(blockIndex) || !newValue) {
+                    this.showToast("Vui lòng chọn khối và nhập nội dung can thiệp!", "warning");
+                    return;
+                }
+
+                this.tamperBlockTransaction(blockIndex, 0, newValue);
+            }
+
+            reMineBlock(blockIndex) {
+                if (blockIndex >= 0 && blockIndex < this.chain.length) {
+                    if (blockIndex > 0) {
+                        this.chain[blockIndex].previousHash = this.chain[blockIndex - 1].hash;
+                    }
+                    this.chain[blockIndex].mineBlock(this.difficulty);
+                    this.renderChain();
+                    this.updateStats();
+                    this.showToast(`Đã đào lại thành công Khối #${blockIndex}!`, "success");
+                }
+            }
+
+            resetChain() {
+                this.pendingTransactions = [];
+                this.initGenesisBlock();
+                this.renderMempool();
+                this.renderChain();
+                this.updateStats();
+                this.updateTamperSelectOptions();
+                this.showToast("Đã khôi phục chuỗi khối về trạng thái Genesis ban đầu!", "info");
+            }
+
+            addSampleTransactions() {
+                const samples = [
+                    { sender: "Dương Văn Thành", recipient: "Vũ Thị Thu Hiền", amount: "50 Coin" },
+                    { sender: "Vũ Thị Thu Hiền", recipient: "Nguyễn Thị Bích Toàn", amount: "12.5 Coin" },
+                    { sender: "Nhóm 7", recipient: "Ths Đào Việt Anh", amount: "Nộp báo cáo bài tập lớn" }
+                ];
+                samples.forEach(s => this.pendingTransactions.push(`${s.sender} chuyển ${s.amount} cho ${s.recipient}`));
+                this.renderMempool();
+                this.showToast("Đã nạp 3 giao dịch mẫu vào Mempool", "info");
+            }
+
+            // UI Render Sub-systems
+            renderMempool() {
+                const listEl = document.getElementById('mempool-list');
+                const badgeEl = document.getElementById('mempool-count-badge');
+                const btnMine = document.getElementById('btn-mine-pending');
+                const btnText = document.getElementById('mine-btn-text');
+
+                badgeEl.innerText = `${this.pendingTransactions.length} Giao dịch`;
+
+                if (this.pendingTransactions.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="text-center py-6 text-gray-500 text-xs italic">
+                            Mempool hiện đang trống. Điền form bên cạnh để thêm giao dịch.
+                        </div>`;
+                    btnMine.disabled = true;
+                    btnMine.className = "w-full py-3 px-4 rounded-xl font-semibold text-xs text-gray-500 bg-gray-800/40 border border-gray-800 cursor-not-allowed transition flex items-center justify-center gap-2";
+                    btnText.innerText = "Hàng Chờ Trống (Chưa Thể Đào)";
+                } else {
+                    listEl.innerHTML = this.pendingTransactions.map((tx, idx) => `
+                        <div class="flex items-center justify-between p-2.5 bg-gray-950/90 border border-gray-800 rounded-xl text-xs">
+                            <div class="flex items-center gap-2 text-gray-200">
+                                <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-400 font-mono text-[10px] flex items-center justify-center font-bold">#${idx+1}</span>
+                                <span>${this.escapeHtml(tx)}</span>
+                            </div>
+                            <button onclick="blockchainApp.removePendingTx(${idx})" class="text-gray-500 hover:text-rose-400 transition p-1">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    `).join('');
+
+                    btnMine.disabled = false;
+                    btnMine.className = "w-full py-3 px-4 rounded-xl font-semibold text-xs text-white bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 transition shadow-lg shadow-amber-600/20 cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]";
+                    btnText.innerText = `Đào Khối Mới (${this.pendingTransactions.length} Giao Dịch)`;
+                }
+            }
+
+            removePendingTx(index) {
+                this.pendingTransactions.splice(index, 1);
+                this.renderMempool();
+            }
+
+            renderChain() {
+                const container = document.getElementById('blockchain-container');
+                let html = '';
+
+                this.chain.forEach((block, idx) => {
+                    const isHashValid = block.hash === block.calculateHash();
+                    const isPrevValid = idx === 0 || block.previousHash === this.chain[idx - 1].hash;
+                    const isPowValid = block.hash.substring(0, this.difficulty) === Array(this.difficulty + 1).join("0");
+                    const isBlockOk = isHashValid && isPrevValid && isPowValid;
+
+                    const cardBorderClass = isBlockOk ? 'glass-card-valid' : 'glass-card-invalid';
+                    const badgeClass = isBlockOk 
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' 
+                        : 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+
+                    html += `
+                    <div class="relative group">
+                        <!-- Individual Block Card -->
+                        <div class="glass-panel rounded-2xl p-5 ${cardBorderClass} transition-all duration-300 space-y-4">
+                            <!-- Header Bar -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-xl ${isBlockOk ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'} flex items-center justify-center font-mono font-bold text-sm">
+                                        #${block.index}
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-white text-sm">
+                                            ${idx === 0 ? 'Khối Khởi Đầu (Genesis Block)' : `Khối Dữ Liệu #${block.index}`}
+                                        </h3>
+                                        <span class="text-[11px] text-gray-400 font-mono"><i class="fa-regular fa-clock mr-1"></i>${block.timestamp}</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-1 text-xs font-mono font-semibold rounded-lg border ${badgeClass}">
+                                        ${isBlockOk ? '<i class="fa-solid fa-check mr-1"></i>Hợp Lệ' : '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Bị Sai Phụ'}
+                                    </span>
+                                    <button onclick="blockchainApp.openInspectModal(${idx})" class="px-2.5 py-1 text-xs bg-gray-800 hover:bg-gray-700 text-cyan-300 rounded-lg border border-gray-700 transition flex items-center gap-1">
+                                        <i class="fa-solid fa-magnifying-glass"></i> Inspect SHA-256
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Attributes & Data Grid -->
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
+                                <!-- Left Column: Cryptographic Hashes & Links -->
+                                <div class="md:col-span-7 space-y-3 font-mono">
+                                    <!-- Previous Hash -->
+                                    <div>
+                                        <div class="flex items-center justify-between text-gray-400 mb-1">
+                                            <span>Mã Băm Khối Trước (Previous Hash):</span>
+                                            ${idx > 0 && !isPrevValid ? '<span class="text-rose-400 font-sans text-[10px]"><i class="fa-solid fa-link-slash"></i> Đứt gãy liên kết</span>' : ''}
+                                        </div>
+                                        <div class="p-2 bg-gray-950/90 rounded-xl border ${idx > 0 && !isPrevValid ? 'border-rose-500/60 text-rose-300' : 'border-gray-800 text-gray-400'} hash-code text-[11px]">
+                                            ${block.previousHash}
+                                        </div>
+                                    </div>
+
+                                    <!-- Current Hash -->
+                                    <div>
+                                        <div class="flex items-center justify-between text-gray-400 mb-1">
+                                            <span>Mã Băm Hiện Tại (SHA-256 Hash):</span>
+                                            ${!isHashValid ? '<span class="text-rose-400 font-sans text-[10px]"><i class="fa-solid fa-triangle-exclamation"></i> Không khớp nội dung</span>' : ''}
+                                        </div>
+                                        <div class="p-2 bg-gray-950/90 rounded-xl border ${!isBlockOk ? 'border-rose-500 text-rose-300 font-bold' : 'border-emerald-500/30 text-emerald-400 font-bold'} hash-code text-[11px]">
+                                            ${block.hash}
+                                        </div>
+                                    </div>
+
+                                    <!-- Nonce & Mine Control -->
+                                    <div class="flex items-center justify-between pt-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-gray-400 font-sans">Giá trị Nonce:</span>
+                                            <span class="px-2 py-0.5 bg-gray-800 rounded-md text-amber-300 font-mono font-bold">${block.nonce}</span>
+                                        </div>
+
+                                        ${!isBlockOk ? `
+                                            <button onclick="blockchainApp.reMineBlock(${idx})" class="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 rounded-xl font-sans text-xs transition flex items-center gap-1.5">
+                                                <i class="fa-solid fa-hammer"></i> Đào Lại Khối Này
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+
+                                <!-- Right Column: Editable Transactions Data -->
+                                <div class="md:col-span-5 space-y-2 bg-gray-900/60 p-3 rounded-xl border border-gray-800">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-semibold text-gray-300 font-sans"><i class="fa-solid fa-list-check text-cyan-400 mr-1.5"></i>Dữ Liệu Giao Dịch:</span>
+                                        <span class="text-[10px] text-gray-500 italic font-sans">(Sửa để thử can thiệp)</span>
+                                    </div>
+
+                                    <div class="space-y-2 max-h-36 overflow-y-auto pr-1">
+                                        ${block.transactions.map((tx, txIdx) => `
+                                            <div class="space-y-1">
+                                                <input type="text" value="${this.escapeHtml(tx)}" 
+                                                    onchange="blockchainApp.tamperBlockTransaction(${idx}, ${txIdx}, this.value)"
+                                                    class="w-full bg-gray-950 border border-gray-800 focus:border-rose-500 rounded-lg px-2.5 py-1.5 text-xs text-gray-200 font-mono transition">
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pointer Link Flow Arrow -->
+                        ${idx < this.chain.length - 1 ? `
+                            <div class="flex justify-center py-2">
+                                <div class="w-8 h-8 rounded-full bg-gray-900 border border-gray-700 flex items-center justify-center text-gray-400 shadow-md">
+                                    <i class="fa-solid fa-arrow-down text-xs"></i>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+            }
+
+            updateStats() {
+                document.getElementById('stat-total-blocks').innerText = this.chain.length;
+                let totalTx = 0;
+                this.chain.forEach(b => totalTx += b.transactions.length);
+                document.getElementById('stat-total-tx').innerText = totalTx;
+
+                const statusCard = document.getElementById('status-card');
+                const badgeEl = document.getElementById('chain-status-badge');
+                const iconBox = document.getElementById('status-icon-box');
+
+                const validation = this.isChainValid();
+
+                if (validation.valid) {
+                    statusCard.className = "glass-panel rounded-2xl p-4 transition-all duration-300 flex items-center justify-between border-emerald-500/40 glass-card-valid";
+                    badgeEl.innerHTML = `<span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span><span class="font-bold text-base text-emerald-400">HỢP LỆ (VALID)</span>`;
+                    iconBox.className = "w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg shadow-lg shadow-emerald-500/10";
+                    iconBox.innerHTML = `<i class="fa-solid fa-shield-halved"></i>`;
+                } else {
+                    statusCard.className = "glass-panel rounded-2xl p-4 transition-all duration-300 flex items-center justify-between border-rose-500/50 glass-card-invalid";
+                    badgeEl.innerHTML = `<span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span><span class="font-bold text-base text-rose-400">BỊ PHÁ HỎNG!</span>`;
+                    iconBox.className = "w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 text-lg animate-bounce";
+                    iconBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>`;
+                }
+            }
+
+            updateTamperSelectOptions() {
+                const selectEl = document.getElementById('tamper-block-select');
+                selectEl.innerHTML = this.chain.map((b, idx) => `
+                    <option value="${idx}">Khối #${b.index} (${idx === 0 ? 'Genesis' : b.transactions[0].substring(0, 25) + '...'})</option>
+                `).join('');
+            }
+
+            validateAndShowModal() {
+                const res = this.isChainValid();
+                const modal = document.getElementById('validation-modal');
+                const iconBox = document.getElementById('validation-icon-container');
+                const title = document.getElementById('validation-modal-title');
+                const desc = document.getElementById('validation-modal-desc');
+                const detailsBox = document.getElementById('validation-details-box');
+
+                if (res.valid) {
+                    iconBox.className = "w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg shadow-emerald-500/20";
+                    iconBox.innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+                    title.innerText = "Chuỗi Khối Hoàn Toàn Hợp Lệ!";
+                    desc.innerText = "Tất cả các khối trong chuỗi đều đảm bảo tính toàn vẹn dữ liệu. Mã băm nội tại khớp chính xác và liên kết PreviousHash không bị đứt gãy.";
+                    
+                    detailsBox.innerHTML = `
+                        <div class="text-emerald-400">✓ Đã kiểm tra đối soát tổng cộng ${this.chain.length} khối.</div>
+                        <div class="text-emerald-400">✓ Mã băm SHA-256 đều thỏa mãn độ khó PoW (${this.difficulty} số 0).</div>
+                        <div class="text-emerald-400">✓ Không phát hiện bất kỳ sự can thiệp trái phép nào.</div>
+                    `;
+                } else {
+                    iconBox.className = "w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-lg shadow-rose-500/30 animate-pulse";
+                    iconBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>`;
+                    title.innerText = "CẢNH BÁO: Chuỗi Khối Không Hợp Lệ!";
+                    desc.innerText = "Hệ thống phát hiện sai lệch mật mã SHA-256. Dữ liệu quá khứ có thể đã bị can thiệp mà chưa được đào lại!";
+
+                    detailsBox.innerHTML = `
+                        <div class="text-rose-400 font-bold">✗ Vị trí phát hiện lỗi: Khối #${res.brokenIndex}</div>
+                        <div class="text-gray-300 mt-1">✗ Chi tiết sai lệch: ${res.reason}</div>
+                        <div class="text-amber-400 mt-1">💡 Hướng khắc phục: Nhấn nút "Đào Lại Khối Này" để tính lại Nonce và cập nhật liên kết.</div>
+                    `;
+                }
+
+                modal.classList.remove('hidden');
+            }
+
+            closeValidationModal() {
+                document.getElementById('validation-modal').classList.add('hidden');
+            }
+
+            openInspectModal(blockIndex) {
+                const block = this.chain[blockIndex];
+                if (!block) return;
+
+                document.getElementById('modal-title').innerText = `Chi Tiết Cấu Trúc Khối #${block.index}`;
+                document.getElementById('modal-raw-string').innerText = block.getRawInputString();
+                document.getElementById('modal-hash-output').innerText = block.hash;
+                document.getElementById('modal-json-dump').innerText = JSON.stringify(block, null, 2);
+
+                // Initialize Avalanche test input with raw string
+                const avInput = document.getElementById('avalanche-input');
+                avInput.value = block.getRawInputString();
+                this.testAvalanche(avInput.value);
+
+                document.getElementById('inspect-modal').classList.remove('hidden');
+            }
+
+            testAvalanche(val) {
+                const resEl = document.getElementById('avalanche-hash-result');
+                resEl.innerText = calculateSHA256(val || '');
+            }
+
+            closeInspectModal() {
+                document.getElementById('inspect-modal').classList.add('hidden');
+            }
+
+            handleCreateTx(e) {
+                e.preventDefault();
+                const sender = document.getElementById('tx-sender').value;
+                const recipient = document.getElementById('tx-recipient').value;
+                const amount = document.getElementById('tx-amount').value;
+
+                if (sender && recipient && amount) {
+                    this.addTransaction(sender, recipient, amount);
+                    document.getElementById('tx-sender').value = '';
+                    document.getElementById('tx-recipient').value = '';
+                    document.getElementById('tx-amount').value = '';
+                }
+            }
+
+            showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+
+                let bgClass = "bg-gray-800 border-gray-700 text-gray-200";
+                let icon = "fa-circle-info text-blue-400";
+
+                if (type === 'success') {
+                    bgClass = "bg-emerald-950/90 border-emerald-500/40 text-emerald-200 shadow-emerald-500/10";
+                    icon = "fa-circle-check text-emerald-400";
+                } else if (type === 'danger') {
+                    bgClass = "bg-rose-950/90 border-rose-500/50 text-rose-200 shadow-rose-500/20";
+                    icon = "fa-triangle-exclamation text-rose-400";
+                } else if (type === 'warning') {
+                    bgClass = "bg-amber-950/90 border-amber-500/40 text-amber-200";
+                    icon = "fa-triangle-exclamation text-amber-400";
+                }
+
+                toast.className = `glass-panel pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+                toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${this.escapeHtml(message)}</span>`;
+
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                }, 10);
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-x-4');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3500);
+            }
+
+            escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+        }
+
+        // Global Instance Initialization
+        let blockchainApp;
+
+        window.onload = function() {
+            blockchainApp = new BlockchainSystem();
+            blockchainApp.renderMempool();
+            blockchainApp.renderChain();
+            blockchainApp.updateStats();
+            blockchainApp.updateTamperSelectOptions();
+        };
+    </script>
+</body>
+</html>
+
+
